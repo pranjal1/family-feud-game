@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Feud — Host Controls</title>
+  <style>
+    :root {
+      --navy:    #0a1628;
+      --blue:    #1a3a6e;
+      --mid:     #2456a4;
+      --bright:  #2d6bc4;
+      --gold:    #f5c518;
+      --gold-dk: #c9a010;
+      --white:   #f0f4ff;
+      --dim:     #7a8fa8;
+      --red:     #cc2200;
+      --red-b:   #ff4422;
+      --green:   #00aa44;
+      --danger:  #8b2200;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Arial Black', Arial, sans-serif;
+      background: #0d1e3e;
+      color: var(--white);
+      font-size: 13px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .hdr {
+      background: linear-gradient(90deg, var(--blue), #192e5e);
+      border-bottom: 2px solid var(--gold);
+      padding: 0.6rem 0.9rem;
+      display: flex; align-items: center; gap: 0.5rem;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .hdr-title { font-size: 0.8rem; color: var(--gold); letter-spacing: 0.16em; flex: 1; }
+
+    .badge {
+      font-size: 0.58rem; font-weight: 900; letter-spacing: 0.12em;
+      padding: 0.18rem 0.5rem; border-radius: 4px;
+      background: var(--mid); color: var(--white);
+    }
+    .badge.s-playing    { background: #145e30; color: #aaffcc; }
+    .badge.s-steal      { background: #6e3f00; color: #ffd088; }
+    .badge.s-round-over { background: #1a3a6e; color: var(--gold); }
+    .badge.s-game-over  { background: #3a1060; color: #ddaaff; }
+
+    /* ── Tab bar ── */
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid rgba(245,197,24,0.2);
+      background: #0a1628;
+    }
+    .tab-btn {
+      flex: 1; padding: 0.5rem; border: none; background: transparent;
+      font-family: inherit; font-weight: 900; font-size: 0.72rem;
+      letter-spacing: 0.14em; color: var(--dim); cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .tab-btn:hover { color: var(--white); }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* ── Sections ── */
+    .sec {
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sec-title {
+      font-size: 0.58rem; color: rgba(245,197,24,0.6);
+      letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.45rem;
+    }
+
+    /* ── Info ── */
+    .rnd-label { font-size: 0.7rem; color: var(--gold); letter-spacing: 0.1em; margin-bottom: 0.3rem; }
+    .question  { font-family: Arial, sans-serif; font-weight: bold; font-size: 0.86rem; color: var(--white); line-height: 1.4; }
+    .pts-box {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.3);
+      border-radius: 6px; padding: 0.25rem 0.6rem; margin-top: 0.4rem;
+    }
+    .pts-lbl { font-size: 0.58rem; color: var(--gold); letter-spacing: 0.1em; }
+    .pts-val { font-size: 1rem; font-weight: 900; color: var(--white); }
+
+    /* ── Answers ── */
+    .ans-row {
+      display: flex; align-items: center; gap: 0.32rem;
+      padding: 0.25rem 0.4rem; border-radius: 5px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 0.22rem; transition: opacity 0.3s;
+    }
+    .ans-row.done { opacity: 0.38; background: rgba(0,160,60,0.07); }
+    .ans-num  { font-size: 0.7rem; color: var(--gold); width: 1.05rem; flex-shrink: 0; }
+    .ans-text { flex: 1; font-family: Arial, sans-serif; font-size: 0.75rem; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ans-pts  { font-size: 0.75rem; font-weight: 900; color: var(--gold); width: 1.7rem; text-align: right; flex-shrink: 0; }
+    .ans-btn  {
+      font-family: inherit; font-weight: 900; font-size: 0.6rem;
+      padding: 0.18rem 0.48rem; border-radius: 4px; border: none; cursor: pointer;
+      background: var(--green); color: #fff; flex-shrink: 0;
+    }
+    .ans-btn:disabled { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.35); cursor: not-allowed; }
+
+    /* ── Strikes ── */
+    .strike-row { display: flex; gap: 0.5rem; margin-bottom: 0.45rem; }
+    .s-dot {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2.5px solid rgba(204,34,0,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 900; color: transparent; transition: all 0.2s;
+    }
+    .s-dot.on { border-color: var(--red); background: rgba(204,34,0,0.12); color: var(--red-b); }
+
+    /* ── Teams ── */
+    .team-cards { display: flex; gap: 0.45rem; margin-bottom: 0.45rem; }
+    .t-card {
+      flex: 1; background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(245,197,24,0.18); border-radius: 7px;
+      padding: 0.4rem 0.45rem; text-align: center; transition: border-color 0.2s, background 0.2s;
+    }
+    .t-card.on { border-color: var(--gold); background: rgba(245,197,24,0.08); }
+    .t-name  { font-size: 0.7rem; color: var(--white); margin-bottom: 0.18rem; word-break: break-word; }
+    .t-score { font-size: 1.45rem; font-weight: 900; color: var(--gold); line-height: 1; }
+    .t-lbl   { font-size: 0.5rem; color: var(--gold); letter-spacing: 0.1em; height: 0.6rem; margin-top: 0.15rem; }
+
+    /* ── Override ── */
+    .ov-row { display: flex; align-items: center; gap: 0.32rem; margin-bottom: 0.25rem; }
+    .ov-name { flex: 1; font-family: Arial, sans-serif; font-size: 0.75rem; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ov-input {
+      width: 54px; background: rgba(255,255,255,0.08); border: 1px solid rgba(245,197,24,0.3);
+      border-radius: 4px; color: var(--white); font-size: 0.8rem;
+      padding: 0.22rem 0.32rem; text-align: right; outline: none;
+    }
+    .ov-input:focus { border-color: var(--gold); }
+
+    /* ── Steal ── */
+    .steal-lbl { font-family: Arial, sans-serif; font-size: 0.8rem; color: var(--white); margin-bottom: 0.45rem; line-height: 1.3; }
+
+    /* ════════════════════════════════════
+       QUESTION EDITOR
+    ════════════════════════════════════ */
+
+    .editor-toolbar {
+      display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
+    }
+    .editor-note {
+      font-family: Arial, sans-serif; font-size: 0.68rem; color: var(--dim);
+      line-height: 1.4; margin-top: 0.4rem;
+    }
+    .editor-note strong { color: var(--gold); }
+
+    /* Question card */
+    .q-card {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 7px; margin-bottom: 0.45rem;
+      background: rgba(255,255,255,0.03); overflow: hidden;
+    }
+    .q-card.expanded { border-color: rgba(245,197,24,0.35); }
+
+    .q-header {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.42rem 0.55rem; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .q-header:hover { background: rgba(255,255,255,0.04); }
+
+    .q-num {
+      font-size: 0.68rem; color: var(--gold); flex-shrink: 0; width: 1.4rem;
+    }
+    .q-preview {
+      flex: 1; font-family: Arial, sans-serif; font-size: 0.75rem;
+      color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .q-preview.empty { color: var(--dim); font-style: italic; }
+    .q-ans-count {
+      font-size: 0.6rem; color: var(--dim); flex-shrink: 0; white-space: nowrap;
+    }
+    .q-chevron {
+      font-size: 0.65rem; color: var(--dim); flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+    .q-card.expanded .q-chevron { transform: rotate(90deg); }
+
+    /* Expanded body */
+    .q-body {
+      padding: 0.55rem; border-top: 1px solid rgba(255,255,255,0.07);
+      display: none;
+    }
+    .q-card.expanded .q-body { display: block; }
+
+    .q-field-label {
+      font-size: 0.58rem; color: rgba(245,197,24,0.6); letter-spacing: 0.18em;
+      text-transform: uppercase; margin-bottom: 0.3rem;
+    }
+    .q-textarea {
+      width: 100%; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(245,197,24,0.3); border-radius: 5px;
+      color: var(--white); font-family: Arial, sans-serif; font-size: 0.8rem;
+      padding: 0.35rem 0.45rem; resize: vertical; min-height: 2.8rem;
+      outline: none; line-height: 1.4; margin-bottom: 0.6rem;
+    }
+    .q-textarea:focus { border-color: var(--gold); }
+    .q-textarea.empty-err { border-color: var(--red); }
+
+    /* Answer editor rows */
+    .ae-row {
+      display: flex; align-items: center; gap: 0.3rem;
+      margin-bottom: 0.25rem;
+    }
+    .ae-rank {
+      font-size: 0.62rem; color: var(--gold); width: 1rem; flex-shrink: 0; text-align: center;
+    }
+    .ae-text-input {
+      flex: 1; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 4px;
+      color: var(--white); font-family: Arial, sans-serif; font-size: 0.75rem;
+      padding: 0.22rem 0.38rem; outline: none; min-width: 0;
+    }
+    .ae-text-input:focus { border-color: rgba(245,197,24,0.5); }
+    .ae-pts-input {
+      width: 46px; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 4px;
+      color: var(--gold); font-family: 'Arial Black', Arial, sans-serif;
+      font-weight: 900; font-size: 0.75rem;
+      padding: 0.22rem 0.3rem; text-align: right; outline: none; flex-shrink: 0;
+    }
+    .ae-pts-input:focus { border-color: rgba(245,197,24,0.5); }
+    .ae-del-btn {
+      font-family: inherit; font-size: 0.65rem; font-weight: 900;
+      padding: 0.18rem 0.4rem; border-radius: 4px; border: none; cursor: pointer;
+      background: rgba(204,34,0,0.25); color: var(--red-b); flex-shrink: 0;
+      line-height: 1;
+    }
+    .ae-del-btn:hover { background: rgba(204,34,0,0.4); }
+
+    .q-footer {
+      display: flex; gap: 0.35rem; margin-top: 0.45rem; flex-wrap: wrap;
+    }
+    .q-del-btn {
+      margin-left: auto; font-family: inherit; font-size: 0.65rem; font-weight: 900;
+      letter-spacing: 0.06em; padding: 0.22rem 0.55rem; border-radius: 4px;
+      border: 1px solid rgba(204,34,0,0.35);
+      background: rgba(204,34,0,0.12); color: var(--red-b); cursor: pointer;
+    }
+    .q-del-btn:hover { background: rgba(204,34,0,0.28); }
+
+    /* Saved indicator */
+    .save-indicator {
+      font-family: Arial, sans-serif; font-size: 0.65rem;
+      color: var(--green); letter-spacing: 0.08em;
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .save-indicator.show { opacity: 1; }
+
+    /* ── Buttons ── */
+    .btn {
+      font-family: 'Arial Black', Arial, sans-serif; font-weight: 900;
+      letter-spacing: 0.08em; border: none; border-radius: 6px; cursor: pointer;
+      padding: 0.45rem 0.85rem; font-size: 0.72rem;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn:active:not(:disabled) { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sm   { padding: 0.26rem 0.6rem; font-size: 0.66rem; }
+    .btn-full { width: 100%; }
+    .btn-primary   { background: linear-gradient(135deg, var(--gold), var(--gold-dk)); color: var(--navy); }
+    .btn-secondary { background: var(--mid); color: var(--white); border: 1px solid rgba(245,197,24,0.22); }
+    .btn-danger    { background: var(--red); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--red-b); }
+    .btn-success   { background: var(--green); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #00cc55; }
+    .btn-ghost     {
+      background: rgba(255,255,255,0.07); color: var(--white);
+      border: 1px solid rgba(255,255,255,0.14); font-size: 0.66rem;
+    }
+    .btn-tiny {
+      font-size: 0.6rem; padding: 0.18rem 0.42rem; border-radius: 4px;
+      background: rgba(255,255,255,0.09); color: var(--gold);
+      border: 1px solid rgba(245,197,24,0.25);
+    }
+    .row  { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .col  { display: flex; flex-direction: column; gap: 0.35rem; }
+
+    /* ── Footer ── */
+    .footer {
+      padding: 0.5rem 0.9rem; display: flex; align-items: center; gap: 0.4rem;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+    .conn-dot.on { background: var(--green); }
+    .conn-txt { font-family: Arial, sans-serif; font-size: 0.65rem; color: var(--dim); flex: 1; }
+    .sync-btn {
+      font-family: inherit; font-size: 0.65rem; letter-spacing: 0.08em; font-weight: 900;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--dim); border-radius: 4px; padding: 0.18rem 0.45rem; cursor: pointer;
+    }
+    .sync-btn:hover { background: rgba(255,255,255,0.13); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <div class="hdr">
+    <span class="hdr-title">&#9881; FAMILY FEUD &#8212; HOST</span>
+    <span id="badge" class="badge">WAITING</span>
+    <button class="sync-btn" onclick="requestSync()" title="Request fresh state from game window">&#8635;</button>
+  </div>
+
+  <!-- ── Tab bar ── -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-game-btn"      onclick="switchTab('game')">&#9654; GAME</button>
+    <button class="tab-btn"        id="tab-questions-btn" onclick="switchTab('questions')">&#9998; QUESTIONS</button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       TAB: GAME CONTROLS
+  ════════════════════════════════════════════════ -->
+  <div id="tab-game">
+
+    <!-- Round + Question -->
+    <div class="sec">
+      <div id="rnd-label" class="rnd-label"></div>
+      <div id="question" class="question">Waiting for game to start&#x2026;</div>
+      <div id="pts-box" class="pts-box hidden">
+        <span class="pts-lbl">POINTS ON BOARD</span>
+        <span id="pts-val" class="pts-val">0</span>
+      </div>
+    </div>
+
+    <!-- Answers -->
+    <div id="sec-answers" class="sec hidden">
+      <div class="sec-title">ANSWERS &#8212; click REVEAL to show on board</div>
+      <div id="answer-list"></div>
+    </div>
+
+    <!-- Strikes -->
+    <div id="sec-strikes" class="sec hidden">
+      <div class="sec-title">STRIKES</div>
+      <div id="strike-dots" class="strike-row"></div>
+      <div class="row">
+        <button id="btn-strike" class="btn btn-danger btn-sm" onclick="send('addStrike')">+ STRIKE</button>
+        <button class="btn btn-secondary btn-sm" onclick="send('clearStrikes')">CLEAR</button>
+      </div>
+    </div>
+
+    <!-- Steal -->
+    <div id="sec-steal" class="sec hidden">
+      <div class="sec-title">STEAL ATTEMPT</div>
+      <div id="steal-lbl" class="steal-lbl"></div>
+      <div class="row">
+        <button class="btn btn-success" onclick="send('resolveSteal',[true])">&#10003; CORRECT &#8212; They Steal</button>
+        <button class="btn btn-danger"  onclick="send('resolveSteal',[false])">&#10007; WRONG &#8212; Original Team Wins</button>
+      </div>
+    </div>
+
+    <!-- Teams -->
+    <div id="sec-teams" class="sec hidden">
+      <div class="sec-title">TEAMS</div>
+      <div id="team-cards" class="team-cards"></div>
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" onclick="switchTeam()">&#8644; SWITCH ACTIVE TEAM</button>
+      </div>
+    </div>
+
+    <!-- Score Override -->
+    <div id="sec-override" class="sec hidden">
+      <div class="sec-title">SCORE OVERRIDE</div>
+      <div id="override-rows"></div>
+    </div>
+
+    <!-- Game Controls -->
+    <div id="sec-controls" class="sec hidden">
+      <div class="sec-title">GAME CONTROLS</div>
+      <div id="ctrl-btns" class="col"></div>
+    </div>
+
+  </div><!-- /#tab-game -->
+
+  <!-- ════════════════════════════════════════════════
+       TAB: QUESTION EDITOR
+  ════════════════════════════════════════════════ -->
+  <div id="tab-questions" class="hidden">
+
+    <div class="sec">
+      <div class="sec-title">
+        QUESTION EDITOR
+        <span id="save-indicator" class="save-indicator">&#10003; SAVED</span>
+      </div>
+      <div class="editor-toolbar">
+        <button class="btn btn-primary btn-sm" onclick="editorAddQuestion()">+ ADD QUESTION</button>
+        <button class="btn btn-ghost btn-sm"   onclick="editorReset()" title="Restore all built-in questions">&#8635; RESET TO DEFAULTS</button>
+      </div>
+      <div class="editor-note">
+        <strong>Changes take effect at the start of the next round.</strong>
+        Sort answers highest&#x2192;lowest points. Max 8 answers per question.
+      </div>
+    </div>
+
+    <div id="question-list" style="padding: 0.4rem 0.5rem 2rem;">
+      <!-- dynamically rendered -->
+    </div>
+
+  </div><!-- /#tab-questions -->
+
+  <!-- ── Footer ── -->
+  <div class="footer">
+    <div id="conn-dot" class="conn-dot"></div>
+    <span id="conn-txt" class="conn-txt">Waiting for game&#x2026;</span>
+    <button class="sync-btn" onclick="requestSync()">&#8635; SYNC</button>
+  </div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════
+   GAME CONTROL
+═══════════════════════════════════════════════════ */
+
+var gs = null; // current game state
+
+function send(cmd, args) {
+  localStorage.setItem('ff_command', JSON.stringify({ cmd: cmd, args: args || [], ts: Date.now() }));
+}
+
+function requestSync() {
+  localStorage.setItem('ff_sync_request', Date.now().toString());
+}
+
+function switchTeam() {
+  if (gs) send('setActiveTeam', [1 - gs.activeTeam]);
+}
+
+function applyOverride(idx) {
+  var inp = document.getElementById('ov-inp-' + idx);
+  var val = parseInt(inp.value, 10);
+  if (!isNaN(val) && val >= 0) send('setScore', [idx, val]);
+}
+
+window.addEventListener('storage', function(e) {
+  if (e.key === 'ff_state' && e.newValue) {
+    try { gs = JSON.parse(e.newValue); renderGame(); } catch(_) {}
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  try {
+    var stored = localStorage.getItem('ff_state');
+    if (stored) { gs = JSON.parse(stored); renderGame(); }
+  } catch(_) {}
+  requestSync();
+  editorInit();
+});
+
+/* ── Tab switching ── */
+
+function switchTab(name) {
+  document.getElementById('tab-game').classList.toggle('hidden', name !== 'game');
+  document.getElementById('tab-questions').classList.toggle('hidden', name !== 'questions');
+  document.getElementById('tab-game-btn').classList.toggle('active', name === 'game');
+  document.getElementById('tab-questions-btn').classList.toggle('active', name === 'questions');
+  if (name === 'questions') editorRender();
+}
+
+/* ── DOM helpers ── */
+
+function el(id) { return document.getElementById(id); }
+
+function show(id, vis) {
+  var e = el(id);
+  if (e) { if (vis) e.classList.remove('hidden'); else e.classList.add('hidden'); }
+}
+
+/* ── Render game tab ── */
+
+function renderGame() {
+  if (!gs) return;
+
+  var LABELS = {
+    'lobby':'LOBBY','setup':'SETUP','round-intro':'ROUND INTRO',
+    'playing':'PLAYING','steal':'STEAL','round-over':'ROUND OVER','game-over':'GAME OVER'
+  };
+  var badge = el('badge');
+  badge.textContent = LABELS[gs.state] || gs.state.toUpperCase();
+  badge.className   = 'badge s-' + gs.state;
+
+  var playing   = gs.state === 'playing';
+  var steal     = gs.state === 'steal';
+  var roundOver = gs.state === 'round-over';
+  var gameOver  = gs.state === 'game-over';
+  var active    = playing || steal;
+  var inGame    = active || roundOver || gameOver || gs.state === 'round-intro';
+
+  var survey = gs.surveys && gs.surveys[gs.currentRound];
+  el('rnd-label').textContent = inGame
+    ? 'Round ' + (gs.currentRound + 1) + ' of ' + gs.totalRounds : '';
+  el('question').textContent = survey ? survey.question : 'Waiting for game to start…';
+
+  show('pts-box', active);
+  if (active) el('pts-val').textContent = gs.roundPoints;
+
+  show('sec-answers', active);
+  if (active && survey) renderAnswers(survey.answers, gs.revealedAnswers);
+
+  show('sec-strikes', playing);
+  renderStrikes(gs.strikes);
+  var sb = el('btn-strike');
+  if (sb) sb.disabled = !playing;
+
+  show('sec-steal', steal);
+  if (steal && gs.teams) {
+    var st = gs.teams[1 - gs.activeTeam];
+    el('steal-lbl').textContent = (st ? st.name : 'Other Team') + ' — one guess to steal!';
+  }
+
+  show('sec-teams', inGame);
+  if (gs.teams) renderTeams();
+
+  show('sec-override', inGame);
+  if (gs.teams) renderOverride();
+
+  show('sec-controls', inGame);
+  renderControls();
+
+  el('conn-dot').className = 'conn-dot on';
+  el('conn-txt').textContent = 'Connected — ' + new Date(gs.ts).toLocaleTimeString();
+}
+
+function renderAnswers(answers, revArr) {
+  var revealed = {};
+  (revArr || []).forEach(function(i) { revealed[i] = true; });
+  var list = el('answer-list');
+  list.innerHTML = '';
+  answers.forEach(function(ans, i) {
+    var row = document.createElement('div');
+    row.className = 'ans-row' + (revealed[i] ? ' done' : '');
+    var num = document.createElement('span'); num.className = 'ans-num'; num.textContent = i + 1;
+    var txt = document.createElement('span'); txt.className = 'ans-text'; txt.textContent = ans.text;
+    var pts = document.createElement('span'); pts.className = 'ans-pts'; pts.textContent = ans.points;
+    var btn = document.createElement('button');
+    btn.className = 'ans-btn'; btn.textContent = revealed[i] ? '✓' : 'REVEAL';
+    btn.disabled = !!revealed[i];
+    btn.addEventListener('click', (function(idx){ return function(){ send('revealAnswer',[idx]); }; })(i));
+    row.appendChild(num); row.appendChild(txt); row.appendChild(pts); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+
+function renderStrikes(count) {
+  var d = el('strike-dots'); if (!d) return;
+  d.innerHTML = '';
+  for (var i = 0; i < 3; i++) {
+    var dot = document.createElement('div');
+    dot.className = 's-dot' + (i < count ? ' on' : '');
+    dot.textContent = '✗'; d.appendChild(dot);
+  }
+}
+
+function renderTeams() {
+  var c = el('team-cards'); c.innerHTML = '';
+  gs.teams.forEach(function(team, i) {
+    var card = document.createElement('div');
+    card.className = 't-card' + (i === gs.activeTeam ? ' on' : '');
+    var nm = document.createElement('div'); nm.className = 't-name'; nm.textContent = team.name;
+    var sc = document.createElement('div'); sc.className = 't-score'; sc.textContent = team.score;
+    var lb = document.createElement('div'); lb.className = 't-lbl'; lb.textContent = i === gs.activeTeam ? '▶ ACTIVE' : '';
+    card.appendChild(nm); card.appendChild(sc); card.appendChild(lb); c.appendChild(card);
+  });
+}
+
+function renderOverride() {
+  var c = el('override-rows'); c.innerHTML = '';
+  gs.teams.forEach(function(team, i) {
+    var row = document.createElement('div'); row.className = 'ov-row';
+    var lbl = document.createElement('span'); lbl.className = 'ov-name'; lbl.textContent = team.name;
+    var inp = document.createElement('input');
+    inp.type = 'number'; inp.min = '0'; inp.className = 'ov-input';
+    inp.id = 'ov-inp-' + i; inp.value = team.score;
+    var btn = document.createElement('button'); btn.className = 'btn btn-tiny'; btn.textContent = 'SET';
+    btn.addEventListener('click', (function(idx){ return function(){ applyOverride(idx); }; })(i));
+    row.appendChild(lbl); row.appendChild(inp); row.appendChild(btn); c.appendChild(row);
+  });
+}
+
+function renderControls() {
+  var c = el('ctrl-btns'); c.innerHTML = '';
+  function addBtn(label, cls, handler) {
+    var b = document.createElement('button');
+    b.className = 'btn ' + cls + ' btn-full'; b.innerHTML = label;
+    b.addEventListener('click', handler); c.appendChild(b);
+  }
+  if (gs.state === 'playing' || gs.state === 'steal') {
+    addBtn('AWARD POINTS &amp; END ROUND', 'btn-primary', function(){ send('awardEndRound'); });
+    addBtn('END GAME NOW', 'btn-secondary', function(){ send('endGame'); });
+  }
+  if (gs.state === 'round-over') {
+    var isLast = gs.currentRound >= gs.totalRounds - 1;
+    if (!isLast) addBtn('&#9654; NEXT ROUND', 'btn-primary', function(){ send('nextRound'); });
+    addBtn(isLast ? '&#9654; FINAL SCORES' : 'SKIP TO END', 'btn-secondary', function(){ send('endGame'); });
+  }
+  if (gs.state === 'game-over') {
+    addBtn('&#8635; PLAY AGAIN', 'btn-secondary', function(){ send('resetGame'); });
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   QUESTION EDITOR
+═══════════════════════════════════════════════════ */
+
+var editorData = null;   // working copy of surveys
+var expandedIdx = null;  // which question card is open
+
+function editorInit() {
+  editorData = editorLoad();
+}
+
+/* Load surveys: custom localStorage → game state → empty */
+function editorLoad() {
+  try {
+    var stored = localStorage.getItem('ff_surveys');
+    if (stored) {
+      var parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) return deepCopy(parsed);
+    }
+  } catch(_) {}
+  if (gs && gs.surveys && gs.surveys.length) return deepCopy(gs.surveys);
+  return [];
+}
+
+function deepCopy(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+/* Save to localStorage — game window picks this up via storage event */
+function editorSave() {
+  localStorage.setItem('ff_surveys', JSON.stringify(editorData));
+  var ind = el('save-indicator');
+  ind.classList.add('show');
+  setTimeout(function() { ind.classList.remove('show'); }, 1800);
+}
+
+/* Reset to defaults */
+function editorReset() {
+  if (!confirm('Reset all questions to the built-in defaults? Your custom questions will be lost.')) return;
+  localStorage.removeItem('ff_surveys');
+  send('resetSurveys');
+  // Reload from game state after a short delay (game window will re-sync)
+  setTimeout(function() {
+    editorData = gs && gs.surveys ? deepCopy(gs.surveys) : [];
+    expandedIdx = null;
+    editorRender();
+  }, 300);
+}
+
+/* ── Render the question list ── */
+function editorRender() {
+  if (!editorData) editorData = editorLoad();
+  var container = el('question-list');
+  container.innerHTML = '';
+
+  if (editorData.length === 0) {
+    var empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center;padding:1.5rem;font-family:Arial,sans-serif;font-size:0.8rem;color:var(--dim)';
+    empty.textContent = 'No questions yet. Add one above.';
+    container.appendChild(empty);
+    return;
+  }
+
+  editorData.forEach(function(survey, qi) {
+    container.appendChild(buildQuestionCard(survey, qi));
+  });
+}
+
+function buildQuestionCard(survey, qi) {
+  var isOpen = expandedIdx === qi;
+  var card = document.createElement('div');
+  card.className = 'q-card' + (isOpen ? ' expanded' : '');
+  card.id = 'qcard-' + qi;
+
+  /* ── Header row ── */
+  var header = document.createElement('div');
+  header.className = 'q-header';
+  header.addEventListener('click', function() { editorToggle(qi); });
+
+  var num = document.createElement('span'); num.className = 'q-num'; num.textContent = (qi + 1) + '.';
+  var prev = document.createElement('span');
+  prev.className = 'q-preview' + (survey.question ? '' : ' empty');
+  prev.textContent = survey.question || 'Untitled question';
+  var cnt = document.createElement('span'); cnt.className = 'q-ans-count';
+  cnt.textContent = (survey.answers ? survey.answers.length : 0) + ' ans';
+  var chev = document.createElement('span'); chev.className = 'q-chevron'; chev.textContent = '▶';
+
+  header.appendChild(num); header.appendChild(prev); header.appendChild(cnt); header.appendChild(chev);
+  card.appendChild(header);
+
+  /* ── Expanded body ── */
+  if (isOpen) {
+    var body = document.createElement('div');
+    body.className = 'q-body';
+    body.appendChild(buildQuestionBody(survey, qi));
+    card.appendChild(body);
+  }
+
+  return card;
+}
+
+function buildQuestionBody(survey, qi) {
+  var frag = document.createDocumentFragment();
+
+  /* Question text */
+  var qlbl = document.createElement('div'); qlbl.className = 'q-field-label'; qlbl.textContent = 'QUESTION';
+  var qta  = document.createElement('textarea');
+  qta.className = 'q-textarea'; qta.rows = 2;
+  qta.value = survey.question || '';
+  qta.placeholder = 'e.g. Name something you find in a kitchen.';
+  qta.addEventListener('input', function() {
+    editorData[qi].question = qta.value.trim();
+    /* update preview without full re-render */
+    var prev = document.querySelector('#qcard-' + qi + ' .q-preview');
+    if (prev) {
+      prev.textContent = editorData[qi].question || 'Untitled question';
+      prev.className = 'q-preview' + (editorData[qi].question ? '' : ' empty');
+    }
+    editorSave();
+  });
+  frag.appendChild(qlbl); frag.appendChild(qta);
+
+  /* Answers header */
+  var albl = document.createElement('div'); albl.className = 'q-field-label';
+  albl.textContent = 'ANSWERS (highest → lowest points)';
+  frag.appendChild(albl);
+
+  /* Answer rows */
+  var ansContainer = document.createElement('div');
+  ansContainer.id = 'ans-container-' + qi;
+  (survey.answers || []).forEach(function(ans, ai) {
+    ansContainer.appendChild(buildAnswerRow(qi, ai, ans));
+  });
+  frag.appendChild(ansContainer);
+
+  /* Footer: add answer + delete question */
+  var footer = document.createElement('div'); footer.className = 'q-footer';
+
+  var addAnsBtn = document.createElement('button');
+  addAnsBtn.className = 'btn btn-ghost btn-sm';
+  addAnsBtn.textContent = '+ ADD ANSWER';
+  addAnsBtn.addEventListener('click', function() { editorAddAnswer(qi); });
+
+  var delQBtn = document.createElement('button');
+  delQBtn.className = 'q-del-btn'; delQBtn.textContent = '✕ DELETE QUESTION';
+  delQBtn.addEventListener('click', function() { editorDeleteQuestion(qi); });
+
+  footer.appendChild(addAnsBtn); footer.appendChild(delQBtn);
+  frag.appendChild(footer);
+
+  return frag;
+}
+
+function buildAnswerRow(qi, ai, ans) {
+  var row = document.createElement('div'); row.className = 'ae-row';
+  row.id = 'ae-row-' + qi + '-' + ai;
+
+  var rank = document.createElement('span'); rank.className = 'ae-rank'; rank.textContent = ai + 1;
+
+  var textInp = document.createElement('input');
+  textInp.type = 'text'; textInp.className = 'ae-text-input';
+  textInp.value = ans.text || '';
+  textInp.placeholder = 'Answer text';
+  textInp.maxLength = 40;
+  textInp.addEventListener('input', function() {
+    editorData[qi].answers[ai].text = textInp.value;
+    editorSave();
+  });
+
+  var ptsInp = document.createElement('input');
+  ptsInp.type = 'number'; ptsInp.className = 'ae-pts-input';
+  ptsInp.value = ans.points || 0; ptsInp.min = 0; ptsInp.max = 100;
+  ptsInp.title = 'Points (0-100)';
+  ptsInp.addEventListener('input', function() {
+    var v = parseInt(ptsInp.value, 10);
+    editorData[qi].answers[ai].points = isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+    editorSave();
+  });
+
+  var delBtn = document.createElement('button');
+  delBtn.className = 'ae-del-btn'; delBtn.textContent = '✕';
+  delBtn.title = 'Remove this answer';
+  delBtn.addEventListener('click', function() { editorDeleteAnswer(qi, ai); });
+
+  row.appendChild(rank); row.appendChild(textInp); row.appendChild(ptsInp); row.appendChild(delBtn);
+  return row;
+}
+
+/* ── Editor actions ── */
+
+function editorToggle(qi) {
+  expandedIdx = expandedIdx === qi ? null : qi;
+  editorRender();
+}
+
+function editorAddQuestion() {
+  if (!editorData) editorData = [];
+  editorData.push({ question: '', answers: [{ text: '', points: 0 }] });
+  expandedIdx = editorData.length - 1;
+  editorSave();
+  editorRender();
+  /* Scroll to new card */
+  setTimeout(function() {
+    var card = el('qcard-' + expandedIdx);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+function editorDeleteQuestion(qi) {
+  if (!confirm('Delete question ' + (qi + 1) + '?')) return;
+  editorData.splice(qi, 1);
+  if (expandedIdx === qi) expandedIdx = null;
+  else if (expandedIdx > qi) expandedIdx--;
+  editorSave();
+  editorRender();
+}
+
+function editorAddAnswer(qi) {
+  if (!editorData[qi].answers) editorData[qi].answers = [];
+  if (editorData[qi].answers.length >= 8) {
+    alert('Maximum 8 answers per question.');
+    return;
+  }
+  editorData[qi].answers.push({ text: '', points: 0 });
+  editorSave();
+  /* Re-render just the answer container */
+  var container = el('ans-container-' + qi);
+  if (container) {
+    var ai = editorData[qi].answers.length - 1;
+    var newRow = buildAnswerRow(qi, ai, editorData[qi].answers[ai]);
+    container.appendChild(newRow);
+    newRow.querySelector('.ae-text-input').focus();
+  }
+  /* Update count in header */
+  var cnt = document.querySelector('#qcard-' + qi + ' .q-ans-count');
+  if (cnt) cnt.textContent = editorData[qi].answers.length + ' ans';
+}
+
+function editorDeleteAnswer(qi, ai) {
+  editorData[qi].answers.splice(ai, 1);
+  editorSave();
+  /* Re-render just the body section for this question */
+  var container = el('ans-container-' + qi);
+  if (container) {
+    container.innerHTML = '';
+    editorData[qi].answers.forEach(function(ans, newAi) {
+      container.appendChild(buildAnswerRow(qi, newAi, ans));
+    });
+  }
+  var cnt = document.querySelector('#qcard-' + qi + ' .q-ans-count');
+  if (cnt) cnt.textContent = editorData[qi].answers.length + ' ans';
+}
+</script>
+</body>
+</html>

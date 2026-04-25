@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Feud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="state-lobby">
+
+  <!-- Overlay: Survey Says -->
+  <div id="overlay-survey-says" class="overlay hidden">
+    <div class="survey-says-text">SURVEY<br>SAYS&#x2026;</div>
+  </div>
+
+  <!-- Overlay: Notification (pass / steal messages) -->
+  <div id="overlay-notification" class="overlay hidden">
+    <div id="notification-text" class="notification-text"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Lobby
+  ═══════════════════════════════════════ -->
+  <div id="screen-lobby" class="screen">
+    <div class="lobby-content">
+      <div class="logo-container">
+        <div class="logo-top">FAMILY</div>
+        <div class="logo-feud">FEUD</div>
+        <div class="logo-stars">&#9733; &#9733; &#9733; &#9733; &#9733;</div>
+      </div>
+      <button id="btn-start" class="btn btn-primary btn-large">START GAME</button>
+      <p class="lobby-hint">Open host.html in a separate window to control the game</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Team Setup
+  ═══════════════════════════════════════ -->
+  <div id="screen-setup" class="screen">
+    <div class="setup-content">
+      <h2 class="setup-title">ENTER TEAM NAMES</h2>
+      <div class="team-inputs">
+        <div class="team-input-group">
+          <label for="input-team1">TEAM 1</label>
+          <input type="text" id="input-team1" class="team-name-input" maxlength="20" placeholder="Team 1" autocomplete="off">
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-input-group">
+          <label for="input-team2">TEAM 2</label>
+          <input type="text" id="input-team2" class="team-name-input" maxlength="20" placeholder="Team 2" autocomplete="off">
+        </div>
+      </div>
+      <div class="setup-buttons">
+        <button id="btn-play" class="btn btn-primary btn-large">LET&#x2019;S PLAY!</button>
+        <button id="btn-back-lobby" class="btn btn-secondary">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Round Intro
+  ═══════════════════════════════════════ -->
+  <div id="screen-round-intro" class="screen">
+    <div class="round-intro-content">
+      <div class="round-intro-label">ROUND</div>
+      <div id="round-intro-number" class="round-intro-number">1</div>
+      <div id="round-intro-question" class="round-intro-question"></div>
+      <div class="round-intro-hint">Get ready&#x2026;</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Game (main play area)
+  ═══════════════════════════════════════ -->
+  <div id="screen-game" class="screen">
+
+    <!-- Game header -->
+    <div id="game-header">
+      <div class="header-round-label">ROUND <span id="current-round-display">1</span></div>
+      <div class="header-center-title">FAMILY FEUD</div>
+      <div class="header-right">
+        <div class="header-points-box">
+          <span class="header-points-label">POINTS ON BOARD</span>
+          <span id="round-points-total" class="header-points-value">0</span>
+        </div>
+        <button id="btn-open-host" class="btn-open-host">&#9881; HOST</button>
+      </div>
+    </div>
+
+    <!-- Main 3-column layout: team | board | team -->
+    <div id="game-main">
+
+      <!-- Team 1 -->
+      <div class="team-panel" id="team-panel-0">
+        <div class="team-panel-name" id="team-name-0">Team 1</div>
+        <div class="team-panel-score" id="team-score-0">0</div>
+        <div class="team-panel-indicator">&#9658; PLAYING</div>
+      </div>
+
+      <!-- Center: question + board + strikes -->
+      <div id="game-center">
+        <div id="board-title-bar" class="board-title-bar">
+          <span id="board-question-text">Survey says&#x2026;</span>
+        </div>
+        <div id="survey-board" class="survey-board"></div>
+        <div id="strike-display" class="strike-display">
+          <div class="strike" id="strike-0"><span>&#10007;</span></div>
+          <div class="strike" id="strike-1"><span>&#10007;</span></div>
+          <div class="strike" id="strike-2"><span>&#10007;</span></div>
+        </div>
+      </div>
+
+      <!-- Team 2 -->
+      <div class="team-panel" id="team-panel-1">
+        <div class="team-panel-name" id="team-name-1">Team 2</div>
+        <div class="team-panel-score" id="team-score-1">0</div>
+        <div class="team-panel-indicator">&#9658; PLAYING</div>
+      </div>
+
+    </div><!-- /#game-main -->
+
+  </div><!-- /#screen-game -->
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Round Over
+  ═══════════════════════════════════════ -->
+  <div id="screen-round-over" class="screen">
+    <div class="round-over-content">
+      <div class="round-over-title">ROUND OVER</div>
+      <div id="round-winner-text" class="round-winner-text"></div>
+      <div id="round-points-text" class="round-points-text"></div>
+      <div class="round-over-scoreboard">
+        <div class="round-score-card">
+          <div id="ro-team0-name" class="round-score-name">Team 1</div>
+          <div id="ro-team0-score" class="round-score-val">0</div>
+        </div>
+        <div class="round-score-divider">&#8212;</div>
+        <div class="round-score-card">
+          <div id="ro-team1-name" class="round-score-name">Team 2</div>
+          <div id="ro-team1-score" class="round-score-val">0</div>
+        </div>
+      </div>
+      <div class="round-over-buttons">
+        <button id="btn-ro-next" class="btn btn-primary btn-large">NEXT ROUND</button>
+        <button id="btn-ro-end" class="btn btn-secondary btn-large" style="display:none">FINAL SCORES &#9658;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Game Over
+  ═══════════════════════════════════════ -->
+  <div id="screen-game-over" class="screen">
+    <div class="game-over-content">
+      <div class="go-trophy">&#127942;</div>
+      <div class="go-winner-label">WINNER!</div>
+      <div id="go-winner-name" class="go-winner-name">Team 1</div>
+      <div class="go-final-scores">
+        <div class="go-score-card">
+          <div id="go-team0-name" class="go-card-name">Team 1</div>
+          <div id="go-team0-score" class="go-card-score">0</div>
+        </div>
+        <div class="go-score-card">
+          <div id="go-team1-name" class="go-card-name">Team 2</div>
+          <div id="go-team1-score" class="go-card-score">0</div>
+        </div>
+      </div>
+      <button id="btn-play-again" class="btn btn-primary btn-large">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
