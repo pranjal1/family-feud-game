@@ -13,7 +13,7 @@
     <div class="survey-says-text">SURVEY<br>SAYS&#x2026;</div>
   </div>
 
-  <!-- Overlay: Notification (pass / steal messages) -->
+  <!-- Overlay: Notification -->
   <div id="overlay-notification" class="overlay hidden">
     <div id="notification-text" class="notification-text"></div>
   </div>
@@ -64,6 +64,7 @@
     <div class="round-intro-content">
       <div class="round-intro-label">ROUND</div>
       <div id="round-intro-number" class="round-intro-number">1</div>
+      <div id="double-points-badge" class="double-points-badge" style="display:none">&#x2715;2 DOUBLE POINTS!</div>
       <div id="round-intro-question" class="round-intro-question"></div>
       <div class="round-intro-hint">Get ready&#x2026;</div>
     </div>
@@ -76,7 +77,14 @@
 
     <!-- Game header -->
     <div id="game-header">
-      <div class="header-round-label">ROUND <span id="current-round-display">1</span></div>
+      <div class="header-left">
+        <div class="header-round-label">ROUND <span id="current-round-display">1</span></div>
+        <div id="game-double-badge" class="game-double-badge" style="display:none">&#x2715;2 DOUBLE</div>
+        <div class="header-timer-wrap">
+          <span class="header-timer-icon">&#9201;</span>
+          <span id="game-timer" class="game-timer">30</span>
+        </div>
+      </div>
       <div class="header-center-title">FAMILY FEUD</div>
       <div class="header-right">
         <div class="header-points-box">
@@ -142,8 +150,53 @@
       </div>
       <div class="round-over-buttons">
         <button id="btn-ro-next" class="btn btn-primary btn-large">NEXT ROUND</button>
-        <button id="btn-ro-end" class="btn btn-secondary btn-large" style="display:none">FINAL SCORES &#9658;</button>
+        <button id="btn-ro-end" class="btn btn-secondary btn-large" style="display:none">FAST MONEY &#9658;</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Fast Money
+  ═══════════════════════════════════════ -->
+  <div id="screen-fast-money" class="screen">
+
+    <div id="fm-header" class="fm-header">
+      <div class="fm-title-area">
+        <div class="fm-title">FAST MONEY</div>
+        <div id="fm-team-name" class="fm-team-name"></div>
+      </div>
+      <div class="fm-timer-area">
+        <div id="fm-timer" class="fm-timer game-timer">20</div>
+        <div class="fm-timer-label">SEC</div>
+      </div>
+      <div class="fm-score-area">
+        <div class="fm-score-label">COMBINED</div>
+        <div id="fm-combined-score" class="fm-combined-score">0</div>
+        <div class="fm-score-target">/ 200</div>
+      </div>
+    </div>
+
+    <div id="fm-phase-bar" class="fm-phase-bar">
+      <div id="fm-phase-label" class="fm-phase-label">PLAYER 1</div>
+    </div>
+
+    <div id="fm-questions" class="fm-questions">
+      <!-- rendered by renderFastMoney() -->
+    </div>
+
+  </div><!-- /#screen-fast-money -->
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: Fast Money Over
+  ═══════════════════════════════════════ -->
+  <div id="screen-fast-money-over" class="screen">
+    <div class="fmo-content">
+      <div class="fmo-title">FAST MONEY</div>
+      <div class="fmo-subtitle">RESULT</div>
+      <div id="fmo-team-name" class="fmo-team-name"></div>
+      <div id="fmo-combined-score" class="fmo-combined-score"></div>
+      <div id="fmo-result-text" class="fmo-result-text"></div>
+      <button id="btn-fmo-end" class="btn btn-primary btn-large">FINAL SCORES &#9658;</button>
     </div>
   </div>
 

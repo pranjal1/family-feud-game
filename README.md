@@ -63,6 +63,29 @@ Family Feud is a survey game where two teams compete to guess the most popular a
 6. If the stealing team guesses correctly, they win the points — otherwise the original team wins them
 7. The team with the most total points after all rounds wins
 
+### Round 2 — Double Points
+Round 2 is a **Double Points** round. Every answer revealed is worth **twice** its normal value. A "×2 DOUBLE POINTS!" banner appears at the start of the round and the game header shows a **×2** badge throughout.
+
+### Timer
+A countdown timer is visible in the top-left of the game screen. The host starts, pauses, and resets it from the **TIMER** section in the host controls. It turns red and pulses when time is running low.
+
+---
+
+## Fast Money (Final Round)
+
+After the last regular round, the game enters the **Fast Money** bonus round — played by two members of the leading team.
+
+### How it works:
+1. The host clicks **FAST MONEY ►** on the Round Over screen (or **★ START FAST MONEY** in the host controls)
+2. **Player 1** has **20 seconds** to answer all 5 questions — the host clicks the matching answer for each one, or **✗ NO MATCH** if nothing fits
+3. The host clicks **▶ DONE — SWITCH TO PLAYER 2** (Player 2 must not have seen Player 1's answers)
+4. **Player 2** has **25 seconds** to answer the same 5 questions — duplicate answers from Player 1 are blocked
+5. The host clicks **★ END FAST MONEY & SCORE** when Player 2 is finished
+6. If the combined score reaches **200 points**, the winning team earns a **+200 bonus** added to their score
+7. The game then proceeds to the Final Scores screen
+
+> **Tip:** Use the **▶ START** / **⏸ PAUSE** / **↺** timer buttons in the host panel to control the countdown for each player.
+
 ---
 
 ## Host Controls Guide
@@ -75,9 +98,11 @@ Open **`host.html`** in a separate window on your laptop. It has two tabs:
 |---------|-------------|
 | **Answers** | Shows all answers for the current round. Click **REVEAL** to flip a tile on the board. |
 | **Strikes** | Click **+ STRIKE** when a team gives a wrong answer. Click **CLEAR** to reset. |
+| **Timer** | Start, pause, or reset the countdown timer. Use **↺ 30s** or **↺ 60s** to set the duration. |
 | **Steal Attempt** | Appears automatically after 3 strikes. Click ✓ CORRECT or ✗ WRONG based on the stealing team's guess. |
 | **Teams** | Shows both team scores. Click **Switch Active Team** if the wrong team is highlighted. |
 | **Score Override** | Manually correct a score if you made a mistake. Enter the correct number and click SET. |
+| **Fast Money** | Appears during the Fast Money round. Shows all 5 questions with answer buttons for the current player. |
 | **Game Controls** | **Award Points & End Round** ends the round and gives points to the active team. |
 
 ### ✎ QUESTIONS tab
@@ -102,6 +127,8 @@ This is where you can customise the questions (see section below).
 > 10 built-in default questions.
 
 To go back to the original built-in questions at any time, click **↺ RESET TO DEFAULTS**.
+
+> **Note:** The 5 Fast Money questions are separate from the regular round questions and are built into the game. They cannot be edited through the Questions tab.
 
 ### Tips for writing good questions
 - Phrase questions as *"Name something…"* or *"Name a type of…"*
@@ -131,6 +158,9 @@ To go back to the original built-in questions at any time, click **↺ RESET TO 
 
 **My custom questions are gone**
 > Custom questions are saved in your browser. If you cleared your browser data, switched browsers, or are on a different computer, the game will reset to the built-in defaults. Re-enter your questions in the ✎ QUESTIONS tab.
+
+**Fast Money: Player 2 can't use an answer Player 1 already got**
+> This is intentional — duplicate answers are blocked automatically. Click **✗ NO MATCH** for that question if Player 2 gives the same answer, then ask them to try again.
 
 ---
 

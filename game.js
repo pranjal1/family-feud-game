@@ -117,8 +117,66 @@ const DEFAULT_SURVEYS = [
   },
 ];
 
-// Active surveys — starts as defaults, overridden by host editor via localStorage
-let SURVEYS = DEFAULT_SURVEYS;
+// ─────────────────────────────────────────────────────
+//  FAST MONEY SURVEY DATA  (5 questions for the bonus round)
+// ─────────────────────────────────────────────────────
+
+const DEFAULT_FAST_MONEY_SURVEYS = [
+  {
+    question: "Name something you find in a doctor's waiting room.",
+    answers: [
+      { text: "Magazines",       points: 42 },
+      { text: "Chairs",          points: 28 },
+      { text: "Other Patients",  points: 16 },
+      { text: "TV",              points: 9  },
+      { text: "Receptionist",    points: 5  },
+    ],
+  },
+  {
+    question: "Name something people lose all the time.",
+    answers: [
+      { text: "Keys",    points: 48 },
+      { text: "Phone",   points: 24 },
+      { text: "Wallet",  points: 15 },
+      { text: "Glasses", points: 9  },
+      { text: "Remote",  points: 4  },
+    ],
+  },
+  {
+    question: "Name a reason someone can't sleep at night.",
+    answers: [
+      { text: "Stress / Worry", points: 38 },
+      { text: "Noise",          points: 27 },
+      { text: "Too Hot",        points: 18 },
+      { text: "Caffeine",       points: 11 },
+      { text: "Phone",          points: 6  },
+    ],
+  },
+  {
+    question: "Name something people do to celebrate a birthday.",
+    answers: [
+      { text: "Eat cake",          points: 44 },
+      { text: "Party / Go out",    points: 26 },
+      { text: "Open gifts",        points: 18 },
+      { text: "Blow out candles",  points: 9  },
+      { text: "Call family",       points: 3  },
+    ],
+  },
+  {
+    question: "Name something you'd see at a zoo.",
+    answers: [
+      { text: "Lions / Big cats", points: 38 },
+      { text: "Elephants",        points: 28 },
+      { text: "Monkeys",          points: 20 },
+      { text: "Giraffes",         points: 10 },
+      { text: "Penguins",         points: 4  },
+    ],
+  },
+];
+
+// Active surveys
+let SURVEYS             = DEFAULT_SURVEYS;
+let FAST_MONEY_SURVEYS  = DEFAULT_FAST_MONEY_SURVEYS;
 
 function loadSurveys() {
   try {
@@ -136,13 +194,15 @@ function loadSurveys() {
 // ─────────────────────────────────────────────────────
 
 const STATE = {
-  LOBBY:       'lobby',
-  SETUP:       'setup',
-  ROUND_INTRO: 'round-intro',
-  PLAYING:     'playing',
-  STEAL:       'steal',
-  ROUND_OVER:  'round-over',
-  GAME_OVER:   'game-over',
+  LOBBY:           'lobby',
+  SETUP:           'setup',
+  ROUND_INTRO:     'round-intro',
+  PLAYING:         'playing',
+  STEAL:           'steal',
+  ROUND_OVER:      'round-over',
+  FAST_MONEY:      'fast-money',
+  FAST_MONEY_OVER: 'fast-money-over',
+  GAME_OVER:       'game-over',
 };
 
 const game = {
@@ -157,6 +217,18 @@ const game = {
   roundPoints: 0,
   revealedAnswers: new Set(),
   surveySaysShown: false,
+  // Timer (used in both regular play and fast money)
+  timerSeconds: 30,
+  timerActive: false,
+  // Fast Money
+  fastMoney: {
+    phase: 1,          // 1 = Player 1, 2 = Player 2
+    winningTeam: 0,
+    p1Answers: [null, null, null, null, null],  // null | -1 (no match) | answer index
+    p2Answers: [null, null, null, null, null],
+    p1Points:  [0, 0, 0, 0, 0],
+    p2Points:  [0, 0, 0, 0, 0],
+  },
 };
 
 // ─────────────────────────────────────────────────────
@@ -227,13 +299,87 @@ function playSound(type) {
       case 'tick':
         makeTone(ctx, 'sine', 440, 0, 0.025, 0.09);
         break;
+      case 'tick-urgent':
+        makeTone(ctx, 'sine', 660, 0, 0.04, 0.18);
+        break;
     }
   } catch (_) {}
 }
 
 // ─────────────────────────────────────────────────────
+//  TIMER
+// ─────────────────────────────────────────────────────
+
+let timerInterval = null;
+
+function startTimer() {
+  if (game.timerActive) return;
+  game.timerActive = true;
+  timerInterval = setInterval(tickTimer, 1000);
+  updateTimerDisplay();
+  syncState();
+}
+
+function pauseTimer() {
+  if (!game.timerActive && timerInterval === null) return;
+  game.timerActive = false;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  updateTimerDisplay();
+  syncState();
+}
+
+function resetTimer(seconds) {
+  pauseTimer();
+  if (seconds !== undefined && seconds !== null) {
+    game.timerSeconds = seconds;
+  } else {
+    // default based on context
+    if (game.state === STATE.FAST_MONEY) {
+      game.timerSeconds = game.fastMoney.phase === 1 ? 20 : 25;
+    } else {
+      game.timerSeconds = 30;
+    }
+  }
+  updateTimerDisplay();
+  syncState();
+}
+
+function tickTimer() {
+  if (game.timerSeconds > 0) {
+    game.timerSeconds--;
+    updateTimerDisplay();
+    syncState();
+    if (game.timerSeconds <= 5 && game.timerSeconds > 0) {
+      playSound('tick-urgent');
+    }
+    if (game.timerSeconds === 0) {
+      pauseTimer();
+    }
+  }
+}
+
+function updateTimerDisplay() {
+  // Update game screen timer
+  const el = $('game-timer');
+  if (el) {
+    el.textContent = game.timerSeconds;
+    el.classList.toggle('timer-warning',  game.timerSeconds <= 10 && game.timerSeconds > 0 && game.timerActive);
+    el.classList.toggle('timer-expired',  game.timerSeconds === 0);
+    el.classList.toggle('timer-running',  game.timerActive && game.timerSeconds > 0);
+  }
+  // Update fast money screen timer
+  const fmEl = $('fm-timer');
+  if (fmEl) {
+    fmEl.textContent = game.timerSeconds;
+    fmEl.classList.toggle('timer-warning', game.timerSeconds <= 10 && game.timerSeconds > 0 && game.timerActive);
+    fmEl.classList.toggle('timer-expired', game.timerSeconds === 0);
+    fmEl.classList.toggle('timer-running', game.timerActive && game.timerSeconds > 0);
+  }
+}
+
+// ─────────────────────────────────────────────────────
 //  LOCALSTORAGE SYNC
-//  Main window writes state; host window reads and sends commands.
 // ─────────────────────────────────────────────────────
 
 function syncState() {
@@ -248,6 +394,10 @@ function syncState() {
       revealedAnswers: Array.from(game.revealedAnswers),
       totalRounds:    SURVEYS.length,
       surveys:        SURVEYS,
+      timerSeconds:   game.timerSeconds,
+      timerActive:    game.timerActive,
+      fastMoney:      game.fastMoney,
+      fastMoneySurveys: FAST_MONEY_SURVEYS,
       ts:             Date.now(),
     }));
   } catch (_) {}
@@ -264,7 +414,6 @@ function openHostWindow() {
   }
 }
 
-// Receives commands and survey updates from the host window
 function handleStorageEvent(e) {
   if (e.key === 'ff_command' && e.newValue) {
     try {
@@ -272,14 +421,12 @@ function handleStorageEvent(e) {
       handleCommand(parsed.cmd, parsed.args || []);
     } catch (_) {}
   }
-  // Host window asking for a fresh state broadcast
   if (e.key === 'ff_sync_request') {
     syncState();
   }
-  // Host editor saved custom surveys
   if (e.key === 'ff_surveys') {
     SURVEYS = loadSurveys();
-    syncState(); // broadcast updated totalRounds + surveys to host window
+    syncState();
   }
 }
 
@@ -313,6 +460,29 @@ function handleCommand(cmd, args) {
       localStorage.removeItem('ff_surveys');
       SURVEYS = DEFAULT_SURVEYS;
       syncState();
+      break;
+    // Timer commands
+    case 'startTimer':  startTimer();           break;
+    case 'pauseTimer':  pauseTimer();           break;
+    case 'resetTimer':  resetTimer(args[0]);    break;
+    // Fast Money commands
+    case 'startFastMoney':
+      if (game.state === STATE.ROUND_OVER) startFastMoney();
+      break;
+    case 'fmAwardAnswer':
+      revealFastMoneyAnswer(args[0], args[1], args[2]);
+      break;
+    case 'fmNoMatch':
+      noFastMoneyMatch(args[0], args[1]);
+      break;
+    case 'fmSwitchPhase':
+      switchFastMoneyPhase();
+      break;
+    case 'endFastMoney':
+      endFastMoney();
+      break;
+    case 'proceedFromFastMoney':
+      if (game.state === STATE.FAST_MONEY_OVER) endGame();
       break;
   }
 }
@@ -437,7 +607,6 @@ function revealAnswer(answerIndex) {
   if (game.revealedAnswers.has(answerIndex)) return;
   if (game.state !== STATE.PLAYING && game.state !== STATE.STEAL) return;
 
-  // "Survey Says…" on the very first reveal of the round
   if (!game.surveySaysShown) {
     game.surveySaysShown = true;
     showOverlay('overlay-survey-says', 2000);
@@ -445,7 +614,10 @@ function revealAnswer(answerIndex) {
 
   const answer = SURVEYS[game.currentRound].answers[answerIndex];
   game.revealedAnswers.add(answerIndex);
-  game.roundPoints += answer.points;
+
+  // Round 2 (index 1) doubles all points
+  const multiplier = game.currentRound === 1 ? 2 : 1;
+  game.roundPoints += answer.points * multiplier;
 
   const tile = $('tile-' + answerIndex);
   if (tile) tile.classList.add('revealed');
@@ -503,6 +675,7 @@ function awardRoundPoints(teamIndex) {
 }
 
 function showRoundOver(winnerTeamIndex) {
+  pauseTimer();
   transitionTo(STATE.ROUND_OVER);
   const isLastRnd = game.currentRound >= SURVEYS.length - 1;
 
@@ -515,6 +688,9 @@ function showRoundOver(winnerTeamIndex) {
 
   $('btn-ro-next').style.display = isLastRnd ? 'none' : '';
   $('btn-ro-end').style.display  = isLastRnd ? '' : 'none';
+  if (isLastRnd) {
+    $('btn-ro-end').textContent = 'FAST MONEY ►';
+  }
 }
 
 function nextRound() {
@@ -523,18 +699,29 @@ function nextRound() {
 }
 
 function startRound(roundIndex) {
-  SURVEYS = loadSurveys(); // pick up any edits the host made between rounds
+  SURVEYS = loadSurveys();
   game.strikes         = 0;
   game.roundPoints     = 0;
   game.revealedAnswers = new Set();
   game.surveySaysShown = false;
   game.activeTeam      = roundIndex % 2;
 
+  // Reset timer for new round
+  resetTimer(30);
+
   transitionTo(STATE.ROUND_INTRO);
   $('round-intro-number').textContent    = roundIndex + 1;
   $('round-intro-question').textContent  = SURVEYS[roundIndex].question;
   $('current-round-display').textContent = roundIndex + 1;
   $('round-points-total').textContent    = '0';
+
+  // Show double points badge on round 2
+  const doubleBadge = $('double-points-badge');
+  if (doubleBadge) doubleBadge.style.display = roundIndex === 1 ? '' : 'none';
+
+  // Show in-game double points indicator
+  const doubleGameBadge = $('game-double-badge');
+  if (doubleGameBadge) doubleGameBadge.style.display = roundIndex === 1 ? '' : 'none';
 
   setTimeout(function() {
     transitionTo(STATE.PLAYING);
@@ -547,6 +734,7 @@ function startRound(roundIndex) {
 }
 
 function endGame() {
+  pauseTimer();
   transitionTo(STATE.GAME_OVER);
   const s0    = game.teams[0].score;
   const s1    = game.teams[1].score;
@@ -562,6 +750,7 @@ function endGame() {
 }
 
 function resetGame() {
+  pauseTimer();
   game.teams           = [{ name: 'Team 1', score: 0 }, { name: 'Team 2', score: 0 }];
   game.activeTeam      = 0;
   game.currentRound    = 0;
@@ -569,9 +758,197 @@ function resetGame() {
   game.roundPoints     = 0;
   game.revealedAnswers = new Set();
   game.surveySaysShown = false;
+  game.timerSeconds    = 30;
+  game.timerActive     = false;
+  game.fastMoney       = {
+    phase: 1, winningTeam: 0,
+    p1Answers: [null, null, null, null, null],
+    p2Answers: [null, null, null, null, null],
+    p1Points:  [0, 0, 0, 0, 0],
+    p2Points:  [0, 0, 0, 0, 0],
+  };
   $('input-team1').value = '';
   $('input-team2').value = '';
   transitionTo(STATE.LOBBY);
+}
+
+// ─────────────────────────────────────────────────────
+//  FAST MONEY
+// ─────────────────────────────────────────────────────
+
+function startFastMoney() {
+  pauseTimer();
+  // Determine which team plays (higher score wins; tie = team 0)
+  const s0 = game.teams[0].score;
+  const s1 = game.teams[1].score;
+  game.fastMoney = {
+    phase: 1,
+    winningTeam: s1 > s0 ? 1 : 0,
+    p1Answers: [null, null, null, null, null],
+    p2Answers: [null, null, null, null, null],
+    p1Points:  [0, 0, 0, 0, 0],
+    p2Points:  [0, 0, 0, 0, 0],
+  };
+
+  game.timerSeconds = 20;
+  updateTimerDisplay();
+
+  transitionTo(STATE.FAST_MONEY);
+  renderFastMoney();
+
+  const teamName = game.teams[game.fastMoney.winningTeam].name;
+  $('fm-team-name').textContent   = teamName.toUpperCase();
+  $('fm-phase-label').textContent = 'PLAYER 1 — ' + teamName.toUpperCase();
+  $('fm-combined-score').textContent = '0';
+}
+
+function renderFastMoney() {
+  const container = $('fm-questions');
+  container.innerHTML = '';
+
+  FAST_MONEY_SURVEYS.forEach(function(survey, qIdx) {
+    const row = document.createElement('div');
+    row.className = 'fm-row';
+
+    const numEl = document.createElement('div');
+    numEl.className = 'fm-row-num';
+    numEl.textContent = qIdx + 1;
+
+    const qEl = document.createElement('div');
+    qEl.className = 'fm-row-question';
+    qEl.textContent = survey.question;
+
+    const p1Cell = document.createElement('div');
+    p1Cell.className = 'fm-answer-cell';
+    p1Cell.appendChild(buildFmTile('p1', qIdx));
+
+    const p2Cell = document.createElement('div');
+    p2Cell.className = 'fm-answer-cell';
+    p2Cell.appendChild(buildFmTile('p2', qIdx));
+
+    row.appendChild(numEl);
+    row.appendChild(qEl);
+    row.appendChild(p1Cell);
+    row.appendChild(p2Cell);
+    container.appendChild(row);
+  });
+}
+
+function buildFmTile(player, qIdx) {
+  const tile = document.createElement('div');
+  tile.className = 'fm-tile';
+  tile.id = 'fm-tile-' + player + '-' + qIdx;
+  tile.innerHTML =
+    '<div class="fm-tile-inner">' +
+      '<div class="fm-tile-front"><span class="fm-tile-qmark">?</span></div>' +
+      '<div class="fm-tile-back">' +
+        '<span class="fm-tile-answer-text" id="fm-ans-text-' + player + '-' + qIdx + '"></span>' +
+        '<span class="fm-tile-pts" id="fm-ans-pts-' + player + '-' + qIdx + '"></span>' +
+      '</div>' +
+    '</div>';
+  return tile;
+}
+
+function revealFastMoneyAnswer(qIdx, playerNum, answerIdx) {
+  if (game.state !== STATE.FAST_MONEY) return;
+  const fm = game.fastMoney;
+
+  // Block duplicate: if P2 tries to use an answer P1 already got
+  if (playerNum === 2 && fm.p1Answers[qIdx] === answerIdx) return;
+
+  const answer  = FAST_MONEY_SURVEYS[qIdx].answers[answerIdx];
+  const player  = playerNum === 1 ? 'p1' : 'p2';
+  const answers = playerNum === 1 ? fm.p1Answers : fm.p2Answers;
+  const points  = playerNum === 1 ? fm.p1Points  : fm.p2Points;
+
+  if (answers[qIdx] !== null) return; // already answered
+
+  answers[qIdx] = answerIdx;
+  points[qIdx]  = answer.points;
+
+  const textEl = $('fm-ans-text-' + player + '-' + qIdx);
+  const ptsEl  = $('fm-ans-pts-'  + player + '-' + qIdx);
+  if (textEl) textEl.textContent = answer.text;
+  if (ptsEl)  ptsEl.textContent  = answer.points;
+
+  const tile = $('fm-tile-' + player + '-' + qIdx);
+  if (tile) tile.classList.add('revealed');
+
+  playSound('correct');
+  updateFastMoneyScore();
+  syncState();
+}
+
+function noFastMoneyMatch(qIdx, playerNum) {
+  if (game.state !== STATE.FAST_MONEY) return;
+  const fm      = game.fastMoney;
+  const player  = playerNum === 1 ? 'p1' : 'p2';
+  const answers = playerNum === 1 ? fm.p1Answers : fm.p2Answers;
+
+  if (answers[qIdx] !== null) return;
+
+  answers[qIdx] = -1; // no match
+
+  const textEl = $('fm-ans-text-' + player + '-' + qIdx);
+  const ptsEl  = $('fm-ans-pts-'  + player + '-' + qIdx);
+  if (textEl) textEl.textContent = 'NO MATCH';
+  if (ptsEl)  ptsEl.textContent  = '0';
+
+  const tile = $('fm-tile-' + player + '-' + qIdx);
+  if (tile) tile.classList.add('revealed', 'no-match');
+
+  playSound('wrong');
+  syncState();
+}
+
+function updateFastMoneyScore() {
+  const fm    = game.fastMoney;
+  const total = fm.p1Points.reduce(function(s, v) { return s + v; }, 0) +
+                fm.p2Points.reduce(function(s, v) { return s + v; }, 0);
+  const el = $('fm-combined-score');
+  if (el) el.textContent = total;
+}
+
+function switchFastMoneyPhase() {
+  if (game.state !== STATE.FAST_MONEY) return;
+  pauseTimer();
+  game.fastMoney.phase = 2;
+  game.timerSeconds    = 25;
+  updateTimerDisplay();
+
+  const teamName = game.teams[game.fastMoney.winningTeam].name;
+  const label = $('fm-phase-label');
+  if (label) label.textContent = 'PLAYER 2 — ' + teamName.toUpperCase();
+
+  showNotification('PLAYER 2 — ' + teamName.toUpperCase() + '!', 2000);
+  syncState();
+}
+
+function endFastMoney() {
+  if (game.state !== STATE.FAST_MONEY) return;
+  pauseTimer();
+
+  const fm    = game.fastMoney;
+  const total = fm.p1Points.reduce(function(s, v) { return s + v; }, 0) +
+                fm.p2Points.reduce(function(s, v) { return s + v; }, 0);
+  const won   = total >= 200;
+
+  if (won) {
+    game.teams[fm.winningTeam].score += 200;
+    playSound('fanfare');
+  }
+
+  transitionTo(STATE.FAST_MONEY_OVER);
+
+  const teamName = game.teams[fm.winningTeam].name;
+  $('fmo-team-name').textContent  = teamName;
+  $('fmo-combined-score').textContent = total + ' POINTS';
+  $('fmo-result-text').textContent = won
+    ? '✅ 200 REACHED! +200 BONUS ADDED!'
+    : '❌ Did not reach 200 — no bonus.';
+  $('fmo-result-text').className = 'fmo-result-text ' + (won ? 'fmo-win' : 'fmo-lose');
+
+  syncState();
 }
 
 // ─────────────────────────────────────────────────────
@@ -590,7 +967,7 @@ function startGame() {
 }
 
 function init() {
-  SURVEYS = loadSurveys(); // apply any custom surveys saved by host editor
+  SURVEYS = loadSurveys();
 
   // Lobby
   $('btn-start').addEventListener('click', function() {
@@ -609,12 +986,21 @@ function init() {
     if (e.key === 'Enter') startGame();
   });
 
-  // Open host window button (visible in game header)
+  // Open host window button
   $('btn-open-host').addEventListener('click', openHostWindow);
 
   // Round over screen buttons
   $('btn-ro-next').addEventListener('click', nextRound);
-  $('btn-ro-end').addEventListener('click', endGame);
+  $('btn-ro-end').addEventListener('click', function() {
+    if (game.currentRound >= SURVEYS.length - 1) {
+      startFastMoney();
+    } else {
+      endGame();
+    }
+  });
+
+  // Fast Money Over
+  $('btn-fmo-end').addEventListener('click', endGame);
 
   // Game over
   $('btn-play-again').addEventListener('click', resetGame);
